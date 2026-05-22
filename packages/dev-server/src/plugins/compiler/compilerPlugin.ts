@@ -70,6 +70,12 @@ async function compilerPlugin(
             String(Buffer.byteLength(buffer))
           );
           multipart.end(buffer);
+          // The multipart writer has already ended the underlying response, so
+          // tell Fastify the reply is owned out-of-band. Without this, the
+          // onSend hook fires with a fresh reply and collides with the
+          // already-ended multipart, producing "Reply was already sent"
+          // warnings followed by ERR_HTTP_HEADERS_SENT crashes.
+          return reply.hijack();
         } else {
           return reply.code(200).type(mimeType).send(asset);
         }
